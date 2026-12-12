@@ -5,7 +5,7 @@ A small fishing helper for World of Warcraft Forever: one key to fish with, and 
 - **Cast / reel in:** bind a key in *Options > Keybindings > AddOns*. Press it to cast Fishing;
   press it again while fishing to reel in the bobber.
 - **Fishing pole:** with no pole on, the key first equips the best pole from your bags. Your
-  weapons go back on a few seconds after your last cast (5, 10, 20 or 30 seconds, or never),
+  weapons go back on 15, 30 or 60 seconds after your last cast (or never),
   and at once if combat starts.
 - **Lures:** with no lure on the pole, the key first applies the best lure from your bags that
   your fishing skill allows.

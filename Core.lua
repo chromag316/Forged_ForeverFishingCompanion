@@ -47,8 +47,8 @@ local LURES = {
     { id = 6529, skill = 1 },    -- Shiny Bauble, +25
 }
 
-ns.RESTORE_DELAYS = { 5, 10, 20, 30 }   -- seconds; 0 = never put weapons back
-local DEFAULTS = { swap = true, restoreDelay = 10, lure = true }
+ns.RESTORE_DELAYS = { 15, 30, 60 }   -- seconds; 0 = never put weapons back
+local DEFAULTS = { swap = true, restoreDelay = 15, lure = true }
 
 local db, chardb
 local fishingName            -- localized name of the Fishing spell
@@ -282,6 +282,10 @@ function handlers.PLAYER_LOGIN()
     db, chardb = ForgedForeverFishingCompanionDB, ForgedForeverFishingCompanionCharDB
     for key, value in pairs(DEFAULTS) do
         if db[key] == nil then db[key] = value end
+    end
+    -- A delay that's no longer offered (0.1.0 had 5, 10 and 20 s).
+    if db.restoreDelay ~= 0 and not tContains(ns.RESTORE_DELAYS, db.restoreDelay) then
+        db.restoreDelay = DEFAULTS.restoreDelay
     end
     ns.db = db
     fishingName = C_Spell.GetSpellName(KnownFishingSpell() or FISHING_SPELLS[#FISHING_SPELLS])
