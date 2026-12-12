@@ -7,7 +7,8 @@ local _, ns = ...
 --   2. no lure on the pole: apply the best lure the fishing skill allows,
 --   3. otherwise cast Fishing.
 -- While Fishing channels, the same key is bound to Interact With Target, so
--- the next press reels in the bobber. After a break the weapons go back on.
+-- the next press reels in the bobber, and the catch is looted even with the
+-- game's Auto Loot off. After a break the weapons go back on.
 
 local BUTTON_NAME = "ForgedForeverFishingButton"
 local TITLE = "|cfff07d30Forged|r Forever Fishing Companion"
@@ -48,7 +49,7 @@ local LURES = {
 }
 
 ns.RESTORE_DELAYS = { 15, 30, 60 }   -- seconds; 0 = never put weapons back
-local DEFAULTS = { swap = true, restoreDelay = 15, lure = true }
+local DEFAULTS = { swap = true, restoreDelay = 15, lure = true, loot = true }
 
 local db, chardb
 local fishingName            -- localized name of the Fishing spell
@@ -248,10 +249,33 @@ local function StartReel()
     end
 end
 
+-- After a cast the reel settings stay until the fish's loot window closes,
+-- or REEL_LINGER seconds if none opens (nothing bit, or the cast was cut).
+local REEL_LINGER = 2
+local stopTimer
+local looting = false   -- the loot window after a cast is open
+
+local function CancelStop()
+    if stopTimer then
+        stopTimer:Cancel()
+        stopTimer = nil
+    end
+end
+
 local function StopReel()
+    CancelStop()
+    looting = false
     if InCombatLockdown() then return end
     ClearOverrideBindings(button)
     RestoreCVars()
+end
+
+local function StopReelLater()
+    CancelStop()
+    stopTimer = C_Timer.NewTimer(REEL_LINGER, function()
+        stopTimer = nil
+        if not looting then StopReel() end
+    end)
 end
 
 local function IsFishing(spellID)
@@ -273,6 +297,9 @@ events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
 events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
+events:RegisterEvent("LOOT_READY")
+events:RegisterEvent("LOOT_OPENED")
+events:RegisterEvent("LOOT_CLOSED")
 
 local handlers = {}
 
@@ -298,7 +325,7 @@ end
 function handlers.PLAYER_REGEN_DISABLED()
     -- Last chance to touch the button before combat locks it.
     ClearAction()
-    if fishing then StopReel() end
+    StopReel()
     if db.restoreDelay and db.restoreDelay > 0 then
         RestoreWeapons(true)
     end
@@ -322,15 +349,36 @@ end
 function handlers.UNIT_SPELLCAST_CHANNEL_START(_, _, spellID)
     if not IsFishing(spellID) then return end
     fishing = true
+    CancelStop()
     CancelRestore()
     StartReel()
 end
 
-function handlers.UNIT_SPELLCAST_CHANNEL_STOP(_, _, spellID)
+function handlers.UNIT_SPELLCAST_CHANNEL_STOP()
     if not fishing then return end
     fishing = false
-    StopReel()
+    StopReelLater()
     ScheduleRestore()
+end
+
+-- Fishing loot is taken even with the game's Auto Loot off. autoLoot is
+-- true when the game loots by itself (Auto Loot, or its modifier key).
+function handlers.LOOT_READY(autoLoot)
+    if autoLoot or not db.loot or not IsFishingLoot() then return end
+    for slot = GetNumLootItems(), 1, -1 do
+        LootSlot(slot)
+    end
+end
+
+function handlers.LOOT_OPENED()
+    if stopTimer then
+        CancelStop()
+        looting = true
+    end
+end
+
+function handlers.LOOT_CLOSED()
+    if looting then StopReel() end
 end
 
 events:SetScript("OnEvent", function(_, event, ...)

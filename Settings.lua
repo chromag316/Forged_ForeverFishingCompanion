@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- Our page in the game's Options window (Esc > Options > AddOns): the key,
--- pole swap and its restore delay, and lures. Blizzard templates only.
+-- pole swap and its restore delay, lures and fish loot. Blizzard templates only.
 
 local LEFT = 16     -- page margin
 local INDENT = 24   -- rows that depend on the switch above them
@@ -155,6 +155,12 @@ local function BuildPanel()
         function() return ns.db.lure end,
         function(on) ns.db.lure = on end)
     AddNote("Only lures your fishing skill allows.", INDENT)
+
+    AddHeader("Loot")
+    AddCheck("Loot fish automatically", 0,
+        function() return ns.db.loot end,
+        function(on) ns.db.loot = on end)
+    AddNote("Even with the game's Auto Loot off. Other loot opens the loot window as usual.", INDENT)
 
     panel:SetScript("OnShow", Refresh)
 end
