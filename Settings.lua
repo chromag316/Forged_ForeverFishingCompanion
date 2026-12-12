@@ -40,11 +40,37 @@ Page.Refresh = Refresh
 
 local listening = false
 
+-- The line at the bottom of the Options window, left of Close, where
+-- Blizzard's key bindings page shows its prompt and results.
+local function Output(text)
+    if SettingsPanel and SettingsPanel.OutputText then
+        SettingsPanel.OutputText:SetText(text)
+    end
+end
+
 local function SetListening(on)
     listening = on
     binder:SetSelected(on)
     binder:EnableKeyboard(on)
-    if on then binder:SetPropagateKeyboardInput(false) end
+    if on then
+        binder:SetPropagateKeyboardInput(false)
+        Output(SETTINGS_BIND_KEY_TO_COMMAND_OR_CANCEL:format(GetBindingName(ns.BINDING),
+            GetBindingText("ESCAPE")))
+    else
+        Output(nil)
+    end
+end
+
+-- Blizzard's message for binding `chord`, which is bound to `previous`.
+local function ResultText(chord, previous)
+    if previous == "" or previous == ns.BINDING then return KEY_BOUND end
+    local key1, key2 = GetBindingKey(previous)
+    if key1 == chord and key2 then
+        return PRIMARY_KEY_UNBOUND_ERROR:format(GetBindingName(previous))
+    elseif (not key1 or key1 == chord) and (not key2 or key2 == chord) then
+        return KEY_UNBOUND_ERROR:format(GetBindingName(previous))
+    end
+    return KEY_BOUND
 end
 
 local function SaveKeys()
@@ -67,18 +93,15 @@ local function BindInput(input)
     if IsKeyPressIgnoredForBinding(key) then return end   -- Shift etc. on their own
     SetListening(false)
     if InCombatLockdown() then
-        print(ns.TITLE .. ": key bindings can't be changed in combat.")
+        Output(ERR_NOT_IN_COMBAT)
         return
     end
     local chord = CreateKeyChordStringUsingMetaKeyState(key)
-    local previous = GetBindingAction(chord)
-    if previous ~= "" and previous ~= ns.BINDING then
-        print(ns.TITLE .. ": " .. GetBindingText(chord) .. " was bound to "
-            .. (GetBindingName(previous) or previous) .. ".")
-    end
+    local result = ResultText(chord, GetBindingAction(chord))
     ClearKeys()
     SetBinding(chord, ns.BINDING)
     SaveKeys()
+    Output(result)
 end
 
 local function BuildBinder(parent)
