@@ -251,8 +251,10 @@ local function StartReel()
     end
 end
 
--- After a cast the reel settings stay until the fish's loot window closes,
--- or REEL_LINGER seconds if none opens (nothing bit, or the cast was cut).
+-- When the cast ends the key goes back to casting at once, so the next cast
+-- is one press away. The targeting settings stay until the fish's loot
+-- window closes, or REEL_LINGER seconds if none opens (nothing bit, or the
+-- cast was cut).
 local REEL_LINGER = 2
 local stopTimer
 local looting = false   -- the loot window after a cast is open
@@ -264,15 +266,21 @@ local function CancelStop()
     end
 end
 
+local function ReleaseKey()
+    if InCombatLockdown() then return end
+    ClearOverrideBindings(button)
+end
+
 local function StopReel()
     CancelStop()
     looting = false
     if InCombatLockdown() then return end
-    ClearOverrideBindings(button)
+    ReleaseKey()
     RestoreCVars()
 end
 
 local function StopReelLater()
+    ReleaseKey()
     CancelStop()
     stopTimer = C_Timer.NewTimer(REEL_LINGER, function()
         stopTimer = nil
