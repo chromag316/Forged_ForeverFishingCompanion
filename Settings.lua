@@ -204,11 +204,11 @@ local function IsSwapOn() return ns.db.swap end
 
 local function BuildPanel()
     panel = CreateFrame("Frame")
-    panel.name = ns.TITLE
+    panel.name = ns.PAGE_TITLE
 
     local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", LEFT, -16)
-    title:SetText(ns.TITLE)
+    title:SetText(ns.PAGE_TITLE)
     local intro = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     intro:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
     intro:SetText("One key casts Fishing; pressed again while fishing, it reels in the bobber.")
@@ -261,7 +261,7 @@ function Page.Setup()
     if panel then return end
     BuildPanel()
     if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
-        category = Settings.RegisterCanvasLayoutCategory(panel, ns.TITLE)
+        category = Settings.RegisterCanvasLayoutCategory(panel, ns.PAGE_TITLE)
         Settings.RegisterAddOnCategory(category)
     elseif InterfaceOptions_AddCategory then
         InterfaceOptions_AddCategory(panel)
