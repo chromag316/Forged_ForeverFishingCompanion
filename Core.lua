@@ -13,7 +13,8 @@ local _, ns = ...
 local BUTTON_NAME = "ForgedForeverFishingButton"
 local TITLE = "|cfff07d30Forged|r Forever Fishing Companion"
 
-BINDING_HEADER_FORGEDFOREVERFISHING = TITLE
+-- The section name on Blizzard's key bindings page (Bindings.xml category).
+BINDING_CATEGORY_FORGEDFOREVERFISHING = TITLE
 _G["BINDING_NAME_CLICK " .. BUTTON_NAME .. ":LeftButton"] = "Cast/Reel in"
 ns.BINDING = "CLICK " .. BUTTON_NAME .. ":LeftButton"
 ns.TITLE = TITLE
