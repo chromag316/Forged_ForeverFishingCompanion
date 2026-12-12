@@ -13,8 +13,8 @@ ns.SettingsPage = Page
 
 local panel
 local rows = {}     -- checkboxes and radio buttons, for refreshing
-local keyText
-local y             -- next row's offset from the panel's top
+local binder        -- the key binding field
+local y            -- next row's offset from the panel's top
 
 ------------------------------------------------------------------------
 -- Row builders
@@ -28,13 +28,85 @@ local function Refresh()
         local shade = enabled and 1 or 0.5
         row.label:SetTextColor(shade, shade, shade)
     end
-    local keys = {}
-    for _, key in ipairs({ GetBindingKey(ns.BINDING) }) do
-        keys[#keys + 1] = GetBindingText(key)
-    end
-    keyText:SetText(#keys > 0 and table.concat(keys, ", ") or (NOT_BOUND or "Not bound"))
+    BindingButtonTemplate_SetupBindingButton((GetBindingKey(ns.BINDING)), binder)
 end
 Page.Refresh = Refresh
+
+------------------------------------------------------------------------
+-- Key binding field, like the ones in Options > Keybindings: click it and
+-- press a key (with Shift, Ctrl or Alt if you like) or a mouse button;
+-- Escape cancels, right-click unbinds.
+------------------------------------------------------------------------
+
+local listening = false
+
+local function SetListening(on)
+    listening = on
+    binder:SetSelected(on)
+    binder:EnableKeyboard(on)
+    if on then binder:SetPropagateKeyboardInput(false) end
+end
+
+local function SaveKeys()
+    SaveBindings(GetCurrentBindingSet())
+    Refresh()
+end
+
+local function ClearKeys()
+    for _, key in ipairs({ GetBindingKey(ns.BINDING) }) do
+        SetBinding(key, nil)
+    end
+end
+
+local function BindInput(input)
+    if input == "ESCAPE" then
+        SetListening(false)
+        return
+    end
+    local key = GetConvertedKeyOrButton(input)
+    if IsKeyPressIgnoredForBinding(key) then return end   -- Shift etc. on their own
+    SetListening(false)
+    if InCombatLockdown() then
+        print(ns.TITLE .. ": key bindings can't be changed in combat.")
+        return
+    end
+    local chord = CreateKeyChordStringUsingMetaKeyState(key)
+    local previous = GetBindingAction(chord)
+    if previous ~= "" and previous ~= ns.BINDING then
+        print(ns.TITLE .. ": " .. GetBindingText(chord) .. " was bound to "
+            .. (GetBindingName(previous) or previous) .. ".")
+    end
+    ClearKeys()
+    SetBinding(chord, ns.BINDING)
+    SaveKeys()
+end
+
+local function BuildBinder(parent)
+    binder = CreateFrame("Button", nil, parent, "KeyBindingFrameBindingButtonTemplate")
+    binder:SetSize(160, 22)
+    binder:SetScript("OnClick", function(_, mouseButton)
+        if mouseButton == "LeftButton" then
+            SetListening(not listening)
+        elseif mouseButton == "RightButton" then
+            SetListening(false)
+            if InCombatLockdown() then return end
+            ClearKeys()
+            SaveKeys()
+        elseif listening then
+            BindInput(mouseButton)   -- middle and side mouse buttons
+        end
+    end)
+    binder:SetScript("OnKeyDown", function(_, key) BindInput(key) end)
+    binder:SetScript("OnMouseWheel", function(_, delta)
+        if listening then BindInput(delta > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN") end
+    end)
+    binder:SetScript("OnHide", function() SetListening(false) end)
+    binder:RegisterForClicks("AnyUp")
+    -- Changed in Options > Keybindings while this page is open.
+    binder:RegisterEvent("UPDATE_BINDINGS")
+    binder:SetScript("OnEvent", Refresh)
+    return binder
+end
 
 local function AddHeader(text)
     y = y - SECTION_GAP
@@ -122,9 +194,8 @@ local function BuildPanel()
     AddHeader("Key")
     local caption = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     caption:SetPoint("TOPLEFT", LEFT + 4, y - 5)
-    caption:SetText("Cast / reel in:")
-    keyText = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    keyText:SetPoint("LEFT", caption, "RIGHT", 8, 0)
+    caption:SetText("Cast/Reel in")
+    BuildBinder(panel):SetPoint("LEFT", caption, "RIGHT", 16, 0)
     y = y - ROW
 
     AddHeader("Fishing pole")
