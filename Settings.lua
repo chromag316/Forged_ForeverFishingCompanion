@@ -243,7 +243,12 @@ local function BuildPanel()
         function() return ns.db.loot end,
         function(on) ns.db.loot = on end)
 
+    -- The Options window calls OnRefresh each time it shows the page. OnShow
+    -- alone can be missed: a frame made without a parent counts as shown, so
+    -- moving it onto a canvas that is already visible fires no OnShow.
+    panel.OnRefresh = Refresh
     panel:SetScript("OnShow", Refresh)
+    panel:Hide()
 end
 
 ------------------------------------------------------------------------
