@@ -101,15 +101,6 @@ local function AddRadios(text, x, choices, get, set, enabledIf)
     y = y - ROW
 end
 
-local function AddNote(text, x)
-    local note = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-    note:SetPoint("TOPLEFT", LEFT + x + 4, y - 2)
-    note:SetPoint("RIGHT", panel, "RIGHT", -LEFT, 0)
-    note:SetJustifyH("LEFT")
-    note:SetText(text)
-    y = y - 18
-end
-
 ------------------------------------------------------------------------
 -- Page
 ------------------------------------------------------------------------
@@ -135,7 +126,6 @@ local function BuildPanel()
     keyText = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     keyText:SetPoint("LEFT", caption, "RIGHT", 8, 0)
     y = y - ROW
-    AddNote("Set it in Options > Keybindings > AddOns.", 0)
 
     AddHeader("Fishing pole")
     AddCheck("Equip the best fishing pole from your bags", 0, IsSwapOn,
@@ -148,19 +138,16 @@ local function BuildPanel()
         function() return ns.db.restoreDelay end,
         function(seconds) ns.db.restoreDelay = seconds end,
         IsSwapOn)
-    AddNote("Counted from the end of the last cast. Entering combat puts them back at once.", INDENT)
 
     AddHeader("Lures")
     AddCheck("Apply the best lure from your bags when the pole has none", 0,
         function() return ns.db.lure end,
         function(on) ns.db.lure = on end)
-    AddNote("Only lures your fishing skill allows.", INDENT)
 
     AddHeader("Loot")
     AddCheck("Loot fish automatically", 0,
         function() return ns.db.loot end,
         function(on) ns.db.loot = on end)
-    AddNote("Even with the game's Auto Loot off. Other loot opens the loot window as usual.", INDENT)
 
     panel:SetScript("OnShow", Refresh)
 end
