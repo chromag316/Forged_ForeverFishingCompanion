@@ -24,4 +24,4 @@ folder and enable it on the character select screen.
 
 ## License
 
-GPL-3.0. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
