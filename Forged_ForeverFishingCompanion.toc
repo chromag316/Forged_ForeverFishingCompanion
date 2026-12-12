@@ -2,7 +2,7 @@
 ## Title: |cfff07d30Forged|r Forever Fishing Companion
 ## Notes: One key to cast and reel in. Equips your fishing pole and lure, and puts your weapons back.
 ## Author: Chromag
-## Version: 1.0.0
+## Version: 0.1.0
 ## IconTexture: Interface\Icons\Trade_Fishing
 ## SavedVariables: ForgedForeverFishingCompanionDB
 ## SavedVariablesPerCharacter: ForgedForeverFishingCompanionCharDB
